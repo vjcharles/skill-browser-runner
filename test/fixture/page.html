@@ -1,0 +1,10 @@
+<!doctype html><html><head><title>fixture</title></head><body>
+<button id="hit" type="button">Hit</button>
+<select id="picker"><option>a</option><option>b</option></select>
+<script>
+  document.getElementById('hit').addEventListener('click', () => {
+    fetch('data:text/plain,ok').then(r => r.text()).then(t =>
+      window.dispatchEvent(new CustomEvent('hit-done', { detail: { t } })));
+  });
+</script>
+</body></html>
