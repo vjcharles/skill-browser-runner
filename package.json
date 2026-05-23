@@ -1,13 +1,14 @@
 {
   "name": "browser-runner",
   "version": "0.1.0",
-  "description": "Programmatic headless-browser primitive skill. Inspect, run recipes, or compose into shell pipelines. Backed by Playwright; system Chrome by default on macOS.",
+  "description": "Programmatic headless-browser primitive skill. Inspect, run recipes, or compose into shell pipelines. Backed by Playwright with bundled Chromium.",
   "type": "module",
   "bin": {
     "browser-runner": "./scripts/bin/browser-runner.js"
   },
   "scripts": {
-    "install-browsers": "playwright install chromium"
+    "install-browsers": "playwright install chromium",
+    "postinstall": "playwright install chromium"
   },
   "dependencies": {
     "mri": "^1.2.0",

@@ -6,13 +6,17 @@ Distributed as a **primitive skill** (Anthropic skill spec): the full skill is t
 
 ## Install
 
+Grab the latest release zip and unpack it into your skills directory:
+
 ```bash
-git clone https://github.com/vjcharles/skill-browser-runner.git
-cd skill-browser-runner
-npm install
+curl -L https://github.com/vjcharles/skill-browser-runner/releases/latest/download/browser-runner.zip -o /tmp/browser-runner.zip
+unzip /tmp/browser-runner.zip -d ~/.claude/skills/
+cd ~/.claude/skills/browser-runner && npm install
 ```
 
-On **macOS**, launches **Google Chrome** by default (no heavy browser download). For bundled Chromium: `npm run install-browsers`, then `BROWSER_RUNNER_CHANNEL=off`.
+`npm install` runs `playwright install chromium` as a postinstall, so the bundled browser lands in one command (~150MB, one time per host). To use system Chrome instead (H.264/AAC/Widevine codecs): `BROWSER_RUNNER_CHANNEL=chrome` per invocation. Note that on macOS, system Chrome shares the user's profile lock and can collide with a running Chrome.
+
+> **Don't `git clone` into your skills directory.** The `.git/` directory creates noise that agents will read and host sandboxes will prompt on. Use the release zip above.
 
 ## Three audiences
 

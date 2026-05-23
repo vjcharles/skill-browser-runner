@@ -58,12 +58,32 @@ function prettyStdout() {
 function resolveRecipeSteps(recipePath, recipe) {
   const base = path.dirname(path.resolve(recipePath));
   const steps = recipe.steps || [];
-  return steps.map((st) => {
+  return steps.map((st, i) => {
     if (st && typeof st === 'object' && st.eval) {
+      assertEvalIsPath(st.eval, i);
       return { ...st, eval: path.resolve(base, st.eval) };
     }
     return st;
   });
+}
+
+function assertEvalIsPath(value, stepIndex) {
+  const looksInline =
+    typeof value !== 'string' ||
+    value.includes('\n') ||
+    /^[(]|^\s*(async|function|const|let|var)\b/.test(value) ||
+    !/\.js$/.test(value.trim());
+  if (looksInline) {
+    const preview = String(value).slice(0, 60).replace(/\n/g, ' ');
+    console.error(
+      `recipe step ${stepIndex}: eval must be a path to a .js file, not inline JS.\n` +
+      `  Got: ${preview}${String(value).length > 60 ? '...' : ''}\n` +
+      `  Fix: write the JS to a sibling file (e.g. dial.js) and reference it:\n` +
+      `       - eval: dial.js\n` +
+      `  See SKILL.md "Script contract" for the sidecar pattern.`,
+    );
+    process.exit(1);
+  }
 }
 
 export async function main() {

@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
-import { platform } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,11 +28,13 @@ export async function loadProbeScript() {
 }
 
 export async function launchContext(chromium, { headless }) {
+  // Default: bundled Chromium (isolated profile under ~/Library/Caches/ms-playwright,
+  // cannot collide with the user's running Chrome). Opt into system Chrome via
+  // BROWSER_RUNNER_CHANNEL=chrome (or chrome-beta, msedge, etc.) when a recipe needs
+  // proprietary codecs (H.264, AAC) or Widevine. Empty / "off" / "0" keeps the default.
   const channelEnv = process.env.BROWSER_RUNNER_CHANNEL;
   const channel =
-    channelEnv === '0' || channelEnv === 'off'
-      ? undefined
-      : channelEnv || (platform() === 'darwin' ? 'chrome' : undefined);
+    !channelEnv || channelEnv === '0' || channelEnv === 'off' ? undefined : channelEnv;
 
   const browser = await chromium.launch({
     headless,

@@ -6,7 +6,7 @@ description: >
   controls, errors), run a recipe of clicks/evals/screenshots/downloads, or capture
   rendered HTML from an SPA. Three modes: `inspect <url>` (one-shot JSON probe),
   `run <recipe.yaml>` (declarative steps), and flags-mode (shell-pipeline composition).
-  Backed by Playwright; defaults to system Chrome on macOS to skip the bundled-Chromium download.
+  Backed by Playwright with bundled Chromium (isolated profile, no conflict with the user's Chrome).
 exports:
   - inspect
   - run
@@ -27,12 +27,14 @@ The package is git-cloneable and the binary runs locally with your environment. 
 ## Install
 
 ```bash
-git clone https://github.com/vjcharles/skill-browser-runner.git
-cd skill-browser-runner
-npm install
+curl -L https://github.com/vjcharles/skill-browser-runner/releases/latest/download/browser-runner.zip -o /tmp/browser-runner.zip
+unzip /tmp/browser-runner.zip -d ~/.claude/skills/
+cd ~/.claude/skills/browser-runner && npm install
 ```
 
-On macOS, launches Google Chrome by default (no heavy download). For bundled Chromium: `npm run install-browsers`, then `BROWSER_RUNNER_CHANNEL=off`.
+`npm install` runs `playwright install chromium` as a postinstall step, so the bundled browser is ready after one command (~150MB download, one time per host). To use the system Chrome instead (proprietary codecs, Widevine): `BROWSER_RUNNER_CHANNEL=chrome` per invocation. Note that on macOS, system Chrome shares the user's profile lock and can collide with a running Chrome instance.
+
+> **Don't `git clone` into `~/.claude/skills/`.** The `.git/` directory creates noise agents will read and host sandboxes will prompt on. Use the release zip.
 
 ## When to use
 
@@ -63,7 +65,14 @@ On macOS, launches Google Chrome by default (no heavy download). For bundled Chr
 
 ## Script contract
 
-A script passed via `--eval-file` or a recipe `eval:` step is a **JS expression**. Its return value is what the runner captures.
+A script passed via `--eval-file` or a recipe `eval:` step is a **path to a `.js` file** whose contents form a **JS expression**. Inline JS (`eval: |` with a block scalar) is not supported; the runner reads the value as a path and opens the file. Write your script as a sidecar `.js` next to the recipe and reference it by filename:
+
+```yaml
+steps:
+  - eval: dial-cheerie.js   # sibling file, contents are the JS expression
+```
+
+The expression's return value is what the runner captures.
 
 - IIFE: `(function () { return x; })()` evaluates to `x`.
 - Async IIFE: `(async () => { await ...; return x; })()` for top-level await.
@@ -107,10 +116,9 @@ No runtime resolves this today, so the convention is documentation plus an insta
 ## Gotchas
 
 - Headless audio capture depends on browser codec support; downstream skill `skill-dronetones` has a worked pattern.
-- macOS default is system Chrome (`channel: chrome`). Override: `BROWSER_RUNNER_CHANNEL=off` after `npm run install-browsers`.
+- Default channel is bundled Chromium. Opt into system Chrome via `BROWSER_RUNNER_CHANNEL=chrome` only when a recipe needs proprietary codecs (H.264, AAC) or Widevine. On macOS, system Chrome shares the user's profile lock and concurrent invocations serialize; bundled Chromium has none of that.
 - `--capture-download-to` and `--eval-stdout-to` paths are relative to `--out`.
 - `save_stdout` + `capture_download` on the same `eval` step interact: the download lands, but the eval return value may not write. Pick one per step.
-- Concurrent invocations on macOS system Chrome serialize on the user's single Chrome profile. Switch to bundled Chromium (`BROWSER_RUNNER_CHANNEL=off`) for parallelism.
 
 ## Examples
 
